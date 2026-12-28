@@ -21,11 +21,31 @@ const DEFAULT_SIZE_GUIDE = [
   ['3-5 سنين', '3 – 5 سنين', '98 – 110 سم'],
   ['5-7 سنين', '5 – 7 سنين', '110 – 122 سم']
 ];
+const DEFAULT_HOME_CARDS = [
+  { title: 'مواليد وبيبي', desc: 'أفرولات وأطقم وفستان ناعمة', tag: 'من 0 لـ 18 شهر', img: 'assets/p1.jpg', target: 'baby', q: '' },
+  { title: 'أطفال', desc: 'تيشيرتات وأطقم مريحة', tag: 'من سنتين لـ 7 سنين', img: 'assets/p5.jpg', target: 'kids', q: '' },
+  { title: 'أطقم كاملة', desc: 'طقم كامل بمقاس واحد', tag: 'جاهز للهدية', img: 'assets/p4.jpg', target: 'set', q: '' }
+];
 const DEFAULT_SETTINGS = {
   phone: '01093542346', wa: '201093542346', ig: 'nabtakids',
   delivery: '50', freeOver: '1000', deliveryQuote: '', fb: '', notifyEmail: '', recoverHash: '',
-  sizeGuide: JSON.stringify(DEFAULT_SIZE_GUIDE)
+  sizeGuide: JSON.stringify(DEFAULT_SIZE_GUIDE),
+  homeCards: JSON.stringify(DEFAULT_HOME_CARDS)
 };
+function cleanHomeCards(v) {
+  let list = v;
+  if (typeof v === 'string') { try { list = JSON.parse(v); } catch (e) { list = null; } }
+  if (!Array.isArray(list)) return null;
+  const targets = ['all', 'baby', 'kids', 'set', 'search'];
+  return list.map(c => {
+    c = c && typeof c === 'object' ? c : {};
+    const s = (x, n) => String(x == null ? '' : x).trim().slice(0, n);
+    return {
+      title: s(c.title, 40), desc: s(c.desc, 70), tag: s(c.tag, 24), img: s(c.img, 200),
+      target: targets.indexOf(c.target) > -1 ? c.target : 'all', q: s(c.q, 40)
+    };
+  }).filter(c => c.title).slice(0, 12);
+}
 function cleanSizeGuide(v) {
   let rows = v;
   if (typeof v === 'string') { try { rows = JSON.parse(v); } catch (e) { rows = null; } }
@@ -140,7 +160,7 @@ async function allSettings(env) {
   return out;
 }
 function publicSettings(s) {
-  return { phone: s.phone, wa: s.wa, ig: s.ig, fb: s.fb || '', delivery: Number(s.delivery) || 0, freeOver: Number(s.freeOver) || 0, deliveryQuote: s.deliveryQuote === '1', sizeGuide: s.sizeGuide || '' };
+  return { phone: s.phone, wa: s.wa, ig: s.ig, fb: s.fb || '', delivery: Number(s.delivery) || 0, freeOver: Number(s.freeOver) || 0, deliveryQuote: s.deliveryQuote === '1', sizeGuide: s.sizeGuide || '', homeCards: s.homeCards || '' };
 }
 function adminSettings(s) {
   return Object.assign(publicSettings(s), { notifyEmail: s.notifyEmail || '' });
@@ -764,7 +784,8 @@ async function api(request, env, url, ctx) {
       const b = await readJson(request);
       const hidden = b.hidden === undefined ? (old.hidden ? 1 : 0) : (b.hidden ? 1 : 0);
       const soldOut = b.soldOut === undefined ? (old.sold_out ? 1 : 0) : (b.soldOut ? 1 : 0);
-      await db.prepare('UPDATE products SET hidden = ?, sold_out = ? WHERE id = ?').bind(hidden, soldOut, id).run();
+      const hidePrice = b.hidePrice === undefined ? (old.hide_price ? 1 : 0) : (b.hidePrice ? 1 : 0);
+      await db.prepare('UPDATE products SET hidden = ?, sold_out = ?, hide_price = ? WHERE id = ?').bind(hidden, soldOut, hidePrice, id).run();
       return json({ products: await listProducts(env) });
     }
     const pm = /^\/api\/admin\/products\/([^/]+)$/.exec(path);
@@ -833,6 +854,11 @@ async function api(request, env, url, ctx) {
         const guide = cleanSizeGuide(b.sizeGuide);
         if (!guide || !guide.length) return err('اكتبي صف واحد على الأقل في دليل المقاسات', 400, { field: 'sizeGuide' });
         vals.sizeGuide = JSON.stringify(guide);
+      }
+      if (b.homeCards !== undefined) {
+        const cards = cleanHomeCards(b.homeCards);
+        if (!cards || !cards.length) return err('اكتبي اسم كرت واحد على الأقل', 400, { field: 'homeCards' });
+        vals.homeCards = JSON.stringify(cards);
       }
       await db.batch(Object.entries(vals).map(([k, v]) => db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, v)));
       const s = await allSettings(env);
