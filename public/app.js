@@ -13,6 +13,16 @@
   var LS = { cart: 'nabta-cart-v1' };
   var STATUS = { new: 'جديد', confirmed: 'تم التأكيد', shipped: 'في الطريق', done: 'تم التسليم', cancelled: 'ملغي' };
   var MONTHS = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  var DEFAULT_SIZE_GUIDE = [
+    ['حديثي الولادة', 'أول شهر', '50 – 56 سم'],
+    ['0-3 شهور', '1 – 3 شهور', '56 – 62 سم'],
+    ['3-6 شهور', '3 – 6 شهور', '62 – 68 سم'],
+    ['6-12 شهر', '6 – 12 شهر', '68 – 80 سم'],
+    ['12-18 شهر', 'سنة – سنة ونص', '80 – 86 سم'],
+    ['2-3 سنين', 'سنتين – 3 سنين', '86 – 98 سم'],
+    ['3-5 سنين', '3 – 5 سنين', '98 – 110 سم'],
+    ['5-7 سنين', '5 – 7 سنين', '110 – 122 سم']
+  ];
 
   var IC = {
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21.2l7.7-7.8 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
@@ -75,6 +85,13 @@
   };
 
   function findProduct(id) { for (var i = 0; i < state.products.length; i++) if (state.products[i].id === id) return state.products[i]; return null; }
+  function sizeGuideRows() {
+    var raw = state.settings && state.settings.sizeGuide, rows = null;
+    if (Array.isArray(raw)) rows = raw;
+    else if (typeof raw === 'string' && raw) { try { rows = JSON.parse(raw); } catch (e) { rows = null; } }
+    if (!Array.isArray(rows) || !rows.length) rows = DEFAULT_SIZE_GUIDE;
+    return rows.filter(function (r) { return r && String(r[0] || '').trim(); }).map(function (r) { return [String(r[0] || ''), String(r[1] || ''), String(r[2] || '')]; });
+  }
 
   function applyBootstrap(data) {
     state.products = data.products || [];
@@ -85,7 +102,7 @@
     state.wish = Array.isArray(data.wishlist) ? data.wishlist : [];
     state.admin = data.admin || { needsSetup: false, emailProvider: null };
     var cart = readLS(LS.cart, []);
-    state.cart = Array.isArray(cart) ? cart.filter(function (it) { return findProduct(it.id); }) : [];
+    state.cart = Array.isArray(cart) ? cart.filter(function (it) { var cp = findProduct(it.id); return cp && !cp.hidePrice; }) : [];
   }
 
   function refresh() {
@@ -184,8 +201,8 @@
         '<h3><a href="#/product/' + p.id + '">' + esc(p.name) + '</a></h3>' +
         '<span class="card-sizes">' + esc(sizesText(p)) + '</span>' +
         '<div class="card-foot">' +
-          '<span class="price">' + num(p.price) + ' <small>ج.م</small></span>' +
-          (p.soldOut ? '<button class="btn-order" type="button" disabled>نفذ المخزون</button>' : '<button class="btn-order" type="button" data-action="add" data-id="' + p.id + '">' + IC.bag + ' أضف للسلة</button>') +
+          (p.hidePrice ? '<span class="price" style="font-size:.9rem;color:var(--muted)">السعر عند الطلب</span>' : '<span class="price">' + num(p.price) + ' <small>ج.م</small></span>') +
+          (p.soldOut ? '<button class="btn-order" type="button" disabled>نفذ المخزون</button>' : (p.hidePrice ? '<a class="btn-order" href="' + esc(waUrl(productWaText(p, p.sizes[0], 1))) + '" target="_blank" rel="noopener">' + IC.wa + ' اطلب على واتساب</a>' : '<button class="btn-order" type="button" data-action="add" data-id="' + p.id + '">' + IC.bag + ' أضف للسلة</button>')) +
         '</div>' +
       '</div>' +
     '</article>';
@@ -196,7 +213,7 @@
   function featuresHtml() {
     return '<div class="features"><div class="wrap features-grid">' +
       '<div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c-4 2-7 5.5-7 9.5A5.5 5.5 0 0 0 12 18a5.5 5.5 0 0 0 7-5.5C19 8.5 16 5 12 3z"/><path d="M12 18v3"/><path d="M9 21h6"/></svg></div><div><b>خامات ناعمة</b><small>قطن مريح على جلد البيبي</small></div></div>' +
-      '<div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg></div><div><b>مقاسات لكل عمر</b><small>من أول يوم لحد 8 سنين</small></div></div>' +
+      '<div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v10a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V7"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 12h18"/></svg></div><div><b>مقاسات لكل عمر</b><small>من أول يوم لحد أكبر مقاس</small></div></div>' +
       '<div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></svg></div><div><b>ألوان هادية</b><small>بيج ووردي وأخضر بسيطة وجميلة</small></div></div>' +
       '<div class="feat"><div class="feat-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v8h14v-8"/><path d="M12 8v12"/><path d="M12 8S9.5 8 8.5 7a2 2 0 0 1 3.5-2.5A2 2 0 0 1 15.5 7c-1 1-3.5 1-3.5 1z"/></svg></div><div><b>تغليف هدية</b><small>قوليلنا على الواتساب لو الطلب هدية</small></div></div>' +
     '</div></div>';
@@ -209,7 +226,7 @@
       '<p>نبته بدأت بفكرة بسيطة: إن هدوم البيبي تبقى ناعمة ومريحة وشكلها جميل، من غير ما تحتاري في الاختيار. بنختار كل قطعة بإيدينا، وبنحب نساعد كل ماما تلاقي المقاس المناسب لطفلها.</p>' +
       '<ul class="about-list">' +
       '<li><span class="tick">' + IC.check + '</span> خامات مختارة بعناية تناسب جلد البيبي</li>' +
-      '<li><span class="tick">' + IC.check + '</span> مقاسات من حديثي الولادة لحد 8 سنين</li>' +
+      '<li><span class="tick">' + IC.check + '</span> مقاسات لكل الأعمار</li>' +
       '<li><span class="tick">' + IC.check + '</span> نساعدك تختاري المقاس والمقاس الأكبر للطفل</li>' +
       '<li><span class="tick">' + IC.check + '</span> تغليف هدية لو الطلب لطفل حد غالي عليك</li>' +
       '</ul><a class="btn btn-brown" href="#/contact">تواصل معانا</a></div>' +
@@ -239,7 +256,7 @@
       '<div class="hero-text">' +
         '<span class="eyebrow">' + IC.leaf + ' ملابس مواليد وأطفال · خامات ناعمة</span>' +
         '<h1>هدوم نبته… <em>ناعمة على بيبي<svg viewBox="0 0 200 12" preserveAspectRatio="none" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M4 8c34-6 64 4 96-2 32-6 66 4 96-2"/></svg></em> وبتفرّح القلب</h1>' +
-        '<p class="lead">في نبته بنختار ملابس مواليد وأطفال بخامات قطنية مريحة وألوان هادية. مقاسات من حديثي الولادة لحد 8 سنين، وأطقم كاملة تجهّزي بيها بيبي من أول يوم.</p>' +
+        '<p class="lead">في نبته بنختار ملابس مواليد وأطفال بخامات قطنية مريحة وألوان هادية. مقاسات لكل الأعمار، وأطقم كاملة تجهّزي بيها بيبي من أول يوم.</p>' +
         '<div class="hero-actions"><a class="btn btn-wa btn-lg" href="' + esc(waAsk()) + '" target="_blank" rel="noopener">' + IC.wa + ' اطلب على واتساب</a><a class="btn btn-ghost btn-lg" href="#/shop">شوف المنتجات</a></div>' +
         '<div class="hero-tags"><span>' + IC.check + ' مقاسات من حديثي الولادة</span><span>' + IC.check + ' أطقم كاملة</span><span>' + IC.check + ' تغليف هدايا</span></div>' +
       '</div>' +
@@ -336,17 +353,17 @@
           '<div class="pdp-info">' +
             '<span class="card-cat">' + esc(catLabel(p)) + '</span>' +
             '<h1>' + esc(p.name) + '</h1>' +
-            '<div class="pdp-price">' + num(p.price) + ' <small>ج.م</small></div>' +
+            (p.hidePrice ? '<div class="pdp-price" style="font-size:1.15rem;color:var(--muted)">السعر عند الطلب</div>' : '<div class="pdp-price">' + num(p.price) + ' <small>ج.م</small></div>') +
             '<p class="pdp-desc">' + esc(p.desc || '') + '</p>' +
             '<div class="pdp-label"><span>اختاري المقاس</span><a href="#/about">دليل المقاسات</a></div>' +
             '<div class="size-chips" role="group" aria-label="المقاسات">' +
               p.sizes.map(function (sz) { return '<button class="size-chip" type="button" data-action="pdp-size" data-size="' + esc(sz) + '" aria-pressed="false">' + esc(sz) + '</button>'; }).join('') +
             '</div>' +
-            '<div class="pdp-row">' +
+            (p.hidePrice ? '' : '<div class="pdp-row">' +
               '<span class="qty"><button type="button" data-action="pdp-qty" data-delta="-1" aria-label="تقليل الكمية">' + IC.minus + '</button><span id="pdpQty">1</span><button type="button" data-action="pdp-qty" data-delta="1" aria-label="زيادة الكمية">' + IC.plus + '</button></span>' +
-            '</div>' +
+            '</div>') +
             '<div class="pdp-actions">' +
-              (p.soldOut ? '<button class="btn btn-brown" type="button" disabled>نفذ المخزون</button>' : '<button class="btn btn-brown" type="button" data-action="pdp-add" data-id="' + p.id + '">' + IC.bag + ' أضف للسلة</button>') +
+              (p.soldOut ? '<button class="btn btn-brown" type="button" disabled>نفذ المخزون</button>' : (p.hidePrice ? '' : '<button class="btn btn-brown" type="button" data-action="pdp-add" data-id="' + p.id + '">' + IC.bag + ' أضف للسلة</button>')) +
               '<a class="btn btn-wa" id="pdpWa" href="#" target="_blank" rel="noopener">' + IC.wa + ' اطلب على واتساب</a>' +
             '</div>' +
             '<ul class="pdp-meta">' +
@@ -363,7 +380,7 @@
   }
 
   function productWaText(p, size, qty) {
-    return 'أهلًا نبته 🌿\nعايزة أطلب: ' + p.name + (size ? ' — مقاس ' + size : '') + ' × ' + qty + '\nالسعر: ' + num(p.price * qty) + ' ج.م\nممكن تقولولي على التوصيل؟';
+    return 'أهلًا نبته 🌿\nعايزة أطلب: ' + p.name + (size ? ' — مقاس ' + size : '') + (p.hidePrice ? '' : ' × ' + qty) + '\n' + (p.hidePrice ? 'وعايزة أعرف السعر' : 'السعر: ' + num(p.price * qty) + ' ج.م') + '\nممكن تقولولي على التوصيل؟';
   }
   function updPdp() {
     var p = findProduct(currentPdpId); if (!p) return;
@@ -378,6 +395,7 @@
   /* ---------- cart ---------- */
   function addToCart(id, size, qty) {
     var p = findProduct(id); if (!p) return;
+    if (p.hidePrice) { toast('السعر بيتحدد على واتساب'); return; }
     size = size || p.sizes[0]; qty = Math.max(1, Number(qty) || 1);
     var found = null;
     for (var i = 0; i < state.cart.length; i++) if (state.cart[i].id === id && state.cart[i].size === size) found = state.cart[i];
@@ -716,16 +734,7 @@
   }
 
   function sizeGuideHtml() {
-    var rows = [
-      ['حديثي الولادة', 'أول شهر', '50 – 56 سم'],
-      ['0-3 شهور', '1 – 3 شهور', '56 – 62 سم'],
-      ['3-6 شهور', '3 – 6 شهور', '62 – 68 سم'],
-      ['6-12 شهر', '6 – 12 شهر', '68 – 80 سم'],
-      ['12-18 شهر', 'سنة – سنة ونص', '80 – 86 سم'],
-      ['2-3 سنين', 'سنتين – 3 سنين', '86 – 98 سم'],
-      ['3-5 سنين', '3 – 5 سنين', '98 – 110 سم'],
-      ['5-7 سنين', '5 – 7 سنين', '110 – 122 سم']
-    ].map(function (r) { return '<tr><td>' + r[0] + '</td><td>' + r[1] + '</td><td dir="ltr" style="text-align:right">' + r[2] + '</td></tr>'; }).join('');
+    var rows = sizeGuideRows().map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + esc(r[1]) + '</td><td dir="ltr" style="text-align:right">' + esc(r[2]) + '</td></tr>'; }).join('');
     return '<div class="wrap"><div class="size-guide"><h3>دليل المقاسات التقريبي</h3><p>الأرقام دي تقريبية وبنساعدك تختاري المقاس المناسب على الواتساب.</p>' +
       '<div class="table-wrap"><table class="adm" style="min-width:460px"><thead><tr><th>المقاس</th><th>السن التقريبي</th><th>الطول التقريبي</th></tr></thead><tbody>' + rows + '</tbody></table></div></div></div>';
   }
@@ -764,9 +773,9 @@
     '<div class="table-wrap"><table class="adm"><thead><tr><th>المنتج</th><th>القسم</th><th>السعر</th><th>المقاسات</th><th></th></tr></thead><tbody>' +
     state.products.map(function (p) {
       return '<tr' + (p.hidden ? ' style="opacity:.62"' : '') + '>' +
-        '<td><div class="adm-prod"><img src="' + esc(p.img) + '" alt=""><div><b>' + esc(p.name) + '</b><small>' + (p.isSet ? 'طقم كامل' : 'قطعة واحدة') + (p.hidden ? ' · مخفي من الموقع' : '') + (p.soldOut ? ' · نفذ المخزون' : '') + '</small></div></div></td>' +
+        '<td><div class="adm-prod"><img src="' + esc(p.img) + '" alt=""><div><b>' + esc(p.name) + '</b><small>' + (p.isSet ? 'طقم كامل' : 'قطعة واحدة') + (p.hidden ? ' · مخفي من الموقع' : '') + (p.hidePrice ? ' · السعر مخفي' : '') + (p.soldOut ? ' · نفذ المخزون' : '') + '</small></div></div></td>' +
         '<td>' + esc(D.categories[p.cat] || p.cat) + '</td>' +
-        '<td>' + num(p.price) + ' ج.م</td>' +
+        '<td>' + (p.hidePrice ? '<span style="color:var(--muted);font-size:.84rem">السعر عند الطلب</span>' : num(p.price) + ' ج.م') + '</td>' +
         '<td style="color:var(--muted);font-size:.82rem">' + esc((p.sizes || []).join('، ')) + '</td>' +
         '<td><div class="adm-actions">' +
           '<button class="icon-btn" type="button" data-action="prod-hide" data-id="' + p.id + '" aria-label="' + (p.hidden ? 'إظهار ' : 'إخفاء ') + esc(p.name) + '" title="' + (p.hidden ? 'إظهار في الموقع' : 'إخفاء من الموقع') + '">' + (p.hidden ? IC.eyeOff : IC.eye) + '</button>' +
@@ -830,6 +839,7 @@
       '<div class="field full"><label class="check-line"><input type="checkbox" name="deliveryQuote"' + (s.deliveryQuote ? ' checked' : '') + '> التوصيل بيتحدد على واتساب</label><span class="hint">لو فعّلتيها، بنخفي رسوم التوصيل وخانة «التوصيل مجاني»، وهنقول للعميل يتمم الأوردر على واتساب علشان نحدد سعر التوصيل.</span></div>' +
       '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>رسوم التوصيل (ج.م)</label><input name="delivery" type="number" min="0" value="' + (Number(s.delivery) || 0) + '"><span class="err">اكتبي رقم صحيح</span></div>' +
       '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>التوصيل مجاني للطلبات فوق (ج.م)</label><input name="freeOver" type="number" min="0" value="' + (Number(s.freeOver) || 0) + '"><span class="err">اكتبي رقم صحيح (0 لو مفيش توصيل مجاني)</span></div>' +
+      '<div class="field full"><label>دليل المقاسات (كل سطر: المقاس | السن | الطول)</label><textarea name="sizeGuide" rows="9" style="min-height:190px" placeholder="حديثي الولادة | أول شهر | 50 – 56 سم">' + esc(sizeGuideRows().map(function (r) { return r.join(' | '); }).join('\n')) + '</textarea><span class="hint">تقدري تعدّلي أي سطر، تزوّدي مقاسات جديدة، أو تشيلي سطر. استخدمي | بين الأجزاء.</span><span class="err">اكتبي صف واحد على الأقل</span></div>' +
     '</div><button class="btn btn-brown btn-block" type="submit" style="max-width:320px;margin:18px auto 0">حفظ الإعدادات</button></form>' +
     '<h3 style="margin:34px 0 8px;font-size:1.15rem">إيميل الدخول للوحة</h3>' +
     '<p style="color:var(--muted);font-size:.92rem;margin-bottom:12px">ده الإيميل اللي بتدخلي بيه لوحة المتجر. تقدر تغيّريه لأي إيميل تاني، وهتدخلي بالإيميل الجديد على طول.</p>' +
@@ -962,16 +972,18 @@
     var notifyEmail = F.notifyEmail.value.trim();
     var delivery = Number(F.delivery.value), freeOver = Number(F.freeOver.value);
     var deliveryQuote = !!(F.deliveryQuote && F.deliveryQuote.checked);
+    var guideRows = String(F.sizeGuide.value || '').split(/\r?\n/).map(function (line) { return line.split('|').map(function (c) { return c.trim(); }); }).filter(function (r) { return r[0]; }).map(function (r) { return [r[0] || '', r[1] || '', r[2] || '']; });
     var bad = false;
     function mark(field, ok) { var f = F[field].closest('.field'); f.classList.toggle('bad', !ok); if (!ok) bad = true; }
     mark('phone', phone.length >= 7);
     mark('wa', wa.length >= 10);
+    mark('sizeGuide', guideRows.length > 0);
     mark('fb', !fb || /^https?:\/\/([\w-]+\.)*(facebook\.com|fb\.com|fb\.me|fb\.watch)(\/\S*)?$/i.test(fbUrl));
     mark('notifyEmail', !notifyEmail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(notifyEmail));
     mark('delivery', isFinite(delivery) && delivery >= 0);
     mark('freeOver', isFinite(freeOver) && freeOver >= 0);
     if (bad) { toast('راجعي الحقول الغلط'); return; }
-    api('PUT', '/admin/settings', { phone: phone, wa: wa, ig: ig || 'nabtakids', fb: fbUrl, delivery: delivery, freeOver: freeOver, deliveryQuote: deliveryQuote, notifyEmail: notifyEmail }).then(function (d) {
+    api('PUT', '/admin/settings', { phone: phone, wa: wa, ig: ig || 'nabtakids', fb: fbUrl, delivery: delivery, freeOver: freeOver, deliveryQuote: deliveryQuote, notifyEmail: notifyEmail, sizeGuide: guideRows }).then(function (d) {
       state.settings = Object.assign({}, D.settings, d.settings || {});
       applySettings();
       toast('تم حفظ الإعدادات — هتظهر لكل العملاء على طول');
@@ -990,6 +1002,7 @@
         '<div class="field full"><label>اسم المنتج</label><input name="name" value="' + esc(p ? p.name : '') + '" placeholder="مثال: طقم بيبي أبيض"><span class="err">اكتبي اسم المنتج</span></div>' +
         '<div class="field"><label>القسم</label><select name="cat"><option value="baby"' + (!p || p.cat === 'baby' ? ' selected' : '') + '>مواليد وبيبي</option><option value="kids"' + (p && p.cat === 'kids' ? ' selected' : '') + '>أطفال</option></select></div>' +
         '<div class="field"><label>السعر (ج.م)</label><input name="price" type="number" min="1" step="1" value="' + (p ? p.price : '') + '" placeholder="350"><span class="err">اكتبي سعر صحيح</span></div>' +
+        '<div class="field full"><label class="check-line" style="display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer"><input type="checkbox" name="hidePrice" style="width:auto"' + (p && p.hidePrice ? ' checked' : '') + '> إخفاء السعر (يظهر للعميل: السعر عند الطلب، والطلب يبقى على واتساب)</label><span class="hint">لو فعّلتيها، السعر مش هيظهر للعملاء، ومش هيدخلوا المنتج للسلة — هيطلبوه منك على الواتساب.</span></div>' +
         '<div class="field full"><label>المقاسات (افصلي بينهم بفاصلة)</label><input name="sizes" value="' + esc(sizes) + '"><span class="err">اكتبي مقاس واحد على الأقل</span></div>' +
         '<div class="field"><label>شارة على المنتج (اختياري)</label><input name="badge" value="' + esc(p ? (p.badge || '') : '') + '" placeholder="جديد"></div>' +
         '<div class="field"><label>لون الشارة</label><select name="badgeStyle"><option value="">بني</option><option value="sage"' + (p && p.badgeStyle === 'sage' ? ' selected' : '') + '>أخضر</option><option value="pink"' + (p && p.badgeStyle === 'pink' ? ' selected' : '') + '>وردي</option></select></div>' +
@@ -1038,25 +1051,26 @@
     var F = form.elements;
     var name = F.name.value.trim();
     var price = Number(F.price.value);
+    var hidePrice = !!F.hidePrice.checked;
     var cat = F.cat.value === 'kids' ? 'kids' : 'baby';
     var sizes = F.sizes.value.split(/[،,]/).map(function (s) { return s.trim(); }).filter(Boolean);
     var bad = false;
     function mark(field, ok) { var f = F[field].closest('.field'); f.classList.toggle('bad', !ok); if (!ok) bad = true; }
     mark('name', name.length >= 2);
-    mark('price', isFinite(price) && price > 0);
+    mark('price', hidePrice || (isFinite(price) && price > 0));
     mark('sizes', sizes.length > 0);
     if (bad) return;
     var url = F.imgUrl.value.trim();
     var img = url || state.modalImg || 'assets/p3.jpg';
     var data = {
-      name: name, cat: cat, isSet: !!F.isSet.checked, price: Math.round(price), img: img,
+      name: name, cat: cat, isSet: !!F.isSet.checked, hidePrice: hidePrice, price: hidePrice ? Math.max(0, Math.round(price) || 0) : Math.round(price), img: img,
       badge: F.badge.value.trim(), badgeStyle: F.badgeStyle.value, desc: F.desc.value.trim(), sizes: sizes
     };
     var wasEdit = !!state.editId, editId = state.editId;
     var req = wasEdit ? api('PUT', '/admin/products/' + encodeURIComponent(editId), data) : api('POST', '/admin/products', data);
     req.then(function (d) {
       state.products = d.products || state.products;
-      state.cart = state.cart.filter(function (it) { return findProduct(it.id); }); saveCart(); updateCounts();
+      state.cart = state.cart.filter(function (it) { var cp = findProduct(it.id); return cp && !cp.hidePrice; }); saveCart(); updateCounts();
       toast(wasEdit ? 'تم تعديل المنتج — هيظهر لكل العملاء على طول' : 'تمت إضافة المنتج — هيظهر لكل العملاء على طول');
       closeModal(); renderAdmin();
     }).catch(function (e) { toast(e.message || 'ماحفظش، جرّبي تاني'); });
@@ -1158,6 +1172,7 @@
     else if (a === 'add') {
       var p = findProduct(el.getAttribute('data-id')); if (!p) return;
       if (p.soldOut) { toast('المنتج ده نفذ المخزون'); return; }
+      if (p.hidePrice) { toast('السعر بيتحدد على واتساب'); return; }
       addToCart(p.id, p.sizes[0], 1);
       toast('اتضاف «' + p.name + '» للسلة — تقدري تغيّري المقاس من السلة');
     }
@@ -1174,6 +1189,7 @@
     else if (a === 'pdp-add') {
       var pd = findProduct(el.getAttribute('data-id')); if (!pd) return;
       if (pd.soldOut) { toast('المنتج ده نفذ المخزون'); return; }
+      if (pd.hidePrice) { toast('السعر بيتحدد على واتساب'); return; }
       addToCart(pd.id, state.pdp.size || pd.sizes[0], state.pdp.qty);
       toast('اتضاف للسلة (' + state.pdp.qty + ') — ' + pd.name);
     }
