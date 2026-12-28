@@ -893,6 +893,7 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     try {
+      if (path === '/google5973b714a7b24fd5.html') return new Response('google-site-verification: google5973b714a7b24fd5.html\n', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
       if (path === '/api' || path.startsWith('/api/')) return await api(request, env, url, ctx);
       if (path.startsWith('/img/') && request.method === 'GET') {
         const key = decodeURIComponent(path.slice(5));
