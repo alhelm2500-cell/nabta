@@ -620,24 +620,23 @@
           '<p class="form-err" id="loginErr" style="display:none"></p>' +
           '<button class="btn btn-brown btn-block" type="submit">دخول</button>' +
         '</form>' +
-        '<p style="margin-top:12px;text-align:center"><a href="#/account?mode=recover" style="color:var(--muted);font-size:.88rem;text-decoration:underline">لو صاحبة المحل نسيت كلمة السر، اضغطي هنا</a></p>' +
-        (state.admin && state.admin.needsSetup ? '<p style="margin-top:8px;text-align:center"><a href="#/account?mode=setup" style="color:var(--brown);font-size:.9rem;font-weight:700;text-decoration:underline">أول مرة؟ إنشاء حساب صاحبة المحل</a></p>' : '')
+        '<p style="margin-top:12px;text-align:center"><a href="#/account?mode=recover-code" style="color:var(--muted);font-size:.88rem;text-decoration:underline">نسيتي كلمة السر؟</a></p>'
       : setup ?
         '<form id="setupForm" novalidate>' +
-          '<p style="color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:12px">أول مرة على الموقع الجديد: اكتبي كود التفعيل، وبعدين بيانات حسابك إنتِ (صاحبة المحل). الكود محفوظ عندك في ملف <b>admin-setup-code</b>.</p>' +
+          '<p style="color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:12px">اكتبي كود التفعيل، وبعدين بيانات حسابك.</p>' +
           '<div class="field"><label for="stCode">كود التفعيل</label><input id="stCode" name="code" autocomplete="off" dir="ltr" style="text-align:right" placeholder="NABTA-XXXX-XXXX"><span class="err">اكتبي كود التفعيل</span></div>' +
-          '<div class="field"><label for="stName">اسمك</label><input id="stName" name="name" autocomplete="name" placeholder="مثال: صاحبة نبته"><span class="err">اكتبي اسمك</span></div>' +
+          '<div class="field"><label for="stName">اسمك</label><input id="stName" name="name" autocomplete="name" placeholder="مثال: مريم أحمد"><span class="err">اكتبي اسمك</span></div>' +
           '<div class="field"><label for="stEmail">الإيميل (هتدخلي بيه)</label><input id="stEmail" name="email" type="email" autocomplete="email" dir="ltr" style="text-align:right" placeholder="name@example.com"><span class="err">اكتبي إيميل صحيح</span></div>' +
           '<div class="field"><label for="stPass">كلمة السر (6 على الأقل)</label><input id="stPass" name="password" type="password" autocomplete="new-password"><span class="err">كلمة السر لازم 6 على الأقل</span></div>' +
           '<div class="field"><label for="stPass2">أكدي كلمة السر</label><input id="stPass2" name="password2" type="password" autocomplete="new-password"><span class="err">كلمتا السر مش متطابقتين</span></div>' +
           '<p class="form-err" id="setupErr" style="display:none"></p>' +
-          '<button class="btn btn-brown btn-block" type="submit">إنشاء حساب صاحبة المحل</button>' +
+          '<button class="btn btn-brown btn-block" type="submit">إنشاء حساب</button>' +
           '<p style="margin-top:12px;text-align:center"><a href="#/account?next=admin" style="color:var(--muted);font-size:.88rem;text-decoration:underline">رجوع لتسجيل الدخول</a></p>' +
         '</form>'
       : recover ?
         (mode === 'recover-link' ?
           '<form id="linkRecoverForm" novalidate>' +
-            '<p style="color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:12px">اكتبي كلمة السر الجديدة لحساب صاحب المحل. بعد الحفظ هتقدري تدخلي بيها على طول.</p>' +
+            '<p style="color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:12px">اكتبي كلمة السر الجديدة. بعد الحفظ هتقدري تدخلي بيها على طول.</p>' +
             '<div class="field"><label for="lrPass">كلمة السر الجديدة (6 على الأقل)</label><input id="lrPass" name="password" type="password" autocomplete="new-password"><span class="err">كلمة السر لازم 6 على الأقل</span></div>' +
             '<div class="field"><label for="lrPass2">أكدي كلمة السر الجديدة</label><input id="lrPass2" name="password2" type="password" autocomplete="new-password"><span class="err">كلمتا السر مش متطابقتين</span></div>' +
             '<p class="form-err" id="linkErr" style="display:none"></p>' +
@@ -646,7 +645,7 @@
           '</form>'
         : mode === 'recover-code' ?
           '<form id="recoverForm" novalidate>' +
-            '<p style="color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:12px">اكتبي كود التفعيل بتاع لوحة المتجر، وبعدين اختاري كلمة سر جديدة. الكود محفوظ عندك في ملف <b>admin-setup-code</b>.</p>' +
+            '<p style="color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:12px">اكتبي كود التفعيل اللي معاك، وبعدين اختاري كلمة سر جديدة.</p>' +
             '<div class="field"><label for="rcCode">كود التفعيل</label><input id="rcCode" name="code" autocomplete="off" dir="ltr" style="text-align:right" placeholder="NABTA-XXXX-XXXX"><span class="err">اكتبي كود التفعيل</span></div>' +
             '<div class="field"><label for="rcPass">كلمة السر الجديدة (6 على الأقل)</label><input id="rcPass" name="password" type="password" autocomplete="new-password"><span class="err">كلمة السر لازم 6 على الأقل</span></div>' +
             '<div class="field"><label for="rcPass2">أكدي كلمة السر الجديدة</label><input id="rcPass2" name="password2" type="password" autocomplete="new-password"><span class="err">كلمتا السر مش متطابقتين</span></div>' +
@@ -712,7 +711,7 @@
     }
     var mode = hashQuery('mode');
     var isRec = mode === 'recover' || mode === 'recover-code' || mode === 'recover-link';
-    setApp(pageHead('حسابي', mode === 'setup' ? 'إنشاء حساب صاحبة المحل' : (mode === 'recover-link' ? 'تعيين كلمة سر جديدة' : (isRec ? 'استرجاع كلمة السر' : 'تسجيل الدخول')), mode === 'setup' ? 'أول مرة على الموقع الجديد: كود التفعيل وبياناتك.' : (mode === 'recover-link' ? 'من رابط الاسترجاع: اكتبي كلمة السر الجديدة بس.' : (isRec ? 'لصاحبة المحل بس: رابط الاسترجاع أو كود على الإيميل أو كود التفعيل.' : 'ادخلي لحسابك أو اعملي حساب جديد في دقيقة.'))) +
+    setApp(pageHead('حسابي', mode === 'setup' ? 'إنشاء حساب' : (mode === 'recover-link' ? 'تعيين كلمة سر جديدة' : (isRec ? 'استرجاع كلمة السر' : 'تسجيل الدخول')), mode === 'setup' ? 'اكتبي كود التفعيل وبياناتك.' : (mode === 'recover-link' ? 'اكتبي كلمة السر الجديدة.' : (isRec ? 'استرجاع كلمة السر.' : 'ادخلي لحسابك أو اعملي حساب جديد في دقيقة.'))) +
       '<section class="account"><div class="wrap">' + authFormsHtml(mode) + '</div></section>');
   }
 
@@ -1339,7 +1338,7 @@
       if (stBad) { toast('راجعي الحقول الغلط'); return; }
       api('POST', '/admin/setup', { code: stCode, name: stName, email: stEmail, password: stPass }).then(function (d) {
         state.user = d.user;
-        toast('اتعمل حساب صاحبة المحل 🌿');
+        toast('اتعمل الحساب 🌿');
         return refresh();
       }).then(function () { afterAuth('admin'); })
         .catch(function (er) {
