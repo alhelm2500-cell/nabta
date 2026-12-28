@@ -10,4 +10,4 @@ run_worker_first = ["/api/*", "/img/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "nabta"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "2dc61709-622f-458b-9a67-e74c77fd9d13"
