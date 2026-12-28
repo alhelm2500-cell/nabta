@@ -87,7 +87,7 @@
     adminOrders: [], adminStats: null, admins: null, adminCustomers: null, lastOrder: null, visits: null, recoveryLink: '', recoveryExists: false,
     shop: { q: '', cat: 'all', sort: 'new' },
     pdp: { size: '', qty: 1 },
-    adminTab: 'products', editId: null, modalImg: '', recoverEmail: ''
+    adminTab: 'products', setSub: 'store', editId: null, modalImg: '', recoverEmail: ''
   };
 
   function findProduct(id) { for (var i = 0; i < state.products.length; i++) if (state.products[i].id === id) return state.products[i]; return null; }
@@ -848,32 +848,56 @@
 
   function adminSettingsHtml() {
     var s = state.settings, provider = state.admin.emailProvider;
+    var sub = state.setSub || 'store';
+    if (['store', 'cards', 'sizes', 'account'].indexOf(sub) < 0) sub = 'store';
+    function hide(p) { return sub === p ? '' : ' style="display:none"'; }
+    var subs = [['store', 'بيانات المتجر والتوصيل'], ['cards', 'كروت الصفحة الرئيسية'], ['sizes', 'دليل المقاسات'], ['account', 'حسابي وصلاحياتي']];
+    var tabs = '<div class="adm-tabs" id="setTabs" style="margin-bottom:18px">' + subs.map(function (t) {
+      return '<button class="chip" type="button" data-action="set-sub" data-sub="' + t[0] + '" aria-pressed="' + (sub === t[0]) + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
     var mailNote = provider
       ? '<p class="mail-state ok">الإشعارات بالإيميل مفعّلة. اكتبي إيميل المحل تحت، وهتوصلك رسالة مع كل طلب جديد.</p>'
       : '<p class="mail-state off">الإشعارات بالإيميل لسه مش مفعّلة. الطلبات بتتسجل عادي في اللوحة، ولتفعيل الإيميل محتاجة مفتاح خدمة الإيميل (تشوفيه في «إيه اللي محتاجينه»).</p>';
-    return mailNote + '<form id="settingsForm" novalidate><div class="form-grid" style="background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)">' +
-      '<div class="field"><label>رقم التليفون</label><input name="phone" value="' + esc(s.phone) + '" dir="ltr" style="text-align:right"><span class="err">اكتبي الرقم</span></div>' +
-      '<div class="field"><label>رقم الواتساب (بكود الدولة بدون +)</label><input name="wa" value="' + esc(s.wa) + '" dir="ltr" style="text-align:right"><span class="err">اكتبي رقم الواتساب صح</span></div>' +
-      '<div class="field"><label>حساب إنستجرام (بدون @)</label><input name="ig" value="' + esc(s.ig) + '" dir="ltr" style="text-align:right"></div>' +
-      '<div class="field"><label>رابط صفحة الفيسبوك (اختياري)</label><input name="fb" value="' + esc(s.fb || '') + '" dir="ltr" style="text-align:right" placeholder="https://facebook.com/yourpage"><span class="err">اكتبي رابط صحيح زي https://facebook.com/اسم_الصفحة</span></div>' +
-      '<div class="field"><label>إيميل المحل لاستقبال إشعارات الطلبات</label><input name="notifyEmail" type="email" value="' + esc(s.notifyEmail || '') + '" dir="ltr" style="text-align:right" placeholder="name@example.com"><span class="err">اكتبي إيميل صحيح</span></div>' +
-      '<div class="field full"><label class="check-line"><input type="checkbox" name="deliveryQuote"' + (s.deliveryQuote ? ' checked' : '') + '> التوصيل بيتحدد على واتساب</label><span class="hint">لو فعّلتيها، بنخفي رسوم التوصيل وخانة «التوصيل مجاني»، وهنقول للعميل يتمم الأوردر على واتساب علشان نحدد سعر التوصيل.</span></div>' +
-      '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>رسوم التوصيل (ج.م)</label><input name="delivery" type="number" min="0" value="' + (Number(s.delivery) || 0) + '"><span class="err">اكتبي رقم صحيح</span></div>' +
-      '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>التوصيل مجاني للطلبات فوق (ج.م)</label><input name="freeOver" type="number" min="0" value="' + (Number(s.freeOver) || 0) + '"><span class="err">اكتبي رقم صحيح (0 لو مفيش توصيل مجاني)</span></div>' +
-      '<div class="field full"><label>دليل المقاسات (كل سطر: المقاس | السن | الطول)</label><textarea name="sizeGuide" rows="9" style="min-height:190px" placeholder="حديثي الولادة | أول شهر | 50 – 56 سم">' + esc(sizeGuideRows().map(function (r) { return r.join(' | '); }).join('\n')) + '</textarea><span class="hint">تقدري تعدّلي أي سطر، تزوّدي مقاسات جديدة، أو تشيلي سطر. استخدمي | بين الأجزاء.</span><span class="err">اكتبي صف واحد على الأقل</span></div>' +
-      '<div class="field full"><label>كروت الأقسام اللي في الصفحة الرئيسية</label><div id="homeCards">' + homeCards().map(cardEditHtml).join('') + '</div>' +
-        '<div><button class="btn btn-ghost" type="button" data-action="card-add" style="font-size:.86rem">' + IC.plus + ' أضف كرت جديد</button></div>' +
-        '<span class="hint" style="display:block;margin-top:8px">دي الكروت الكبيرة اللي تحت أول الصفحة الرئيسية. تقدري تغيّري الاسم والوصف والصورة، أو تزوّدي كروت جديدة، وكل كرت تختاري توديه فين.</span></div>' +
-    '</div><button class="btn btn-brown btn-block" type="submit" style="max-width:320px;margin:18px auto 0">حفظ الإعدادات</button></form>' +
-    '<h3 style="margin:34px 0 8px;font-size:1.15rem">إيميل الدخول للوحة</h3>' +
-    '<p style="color:var(--muted);font-size:.92rem;margin-bottom:12px">ده الإيميل اللي بتدخلي بيه لوحة المتجر. تقدر تغيّريه لأي إيميل تاني، وهتدخلي بالإيميل الجديد على طول.</p>' +
-    '<form id="accountForm" novalidate><div class="form-grid" style="background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)">' +
-      '<div class="field"><label>إيميل الدخول الحالي</label><input value="' + esc(state.user ? state.user.email : '') + '" dir="ltr" style="text-align:right" disabled></div>' +
-      '<div class="field"><label>إيميل الدخول الجديد</label><input name="email" type="email" dir="ltr" style="text-align:right" placeholder="name@example.com" autocomplete="off"><span class="err">اكتبي إيميل صحيح</span></div>' +
-      '<div class="field full"><label>كلمة السر الحالية (للتأكيد)</label><input name="password" type="password" dir="ltr" style="text-align:right" autocomplete="current-password"><span class="err">كلمة السر الحالية غلط</span></div>' +
-    '</div><button class="btn btn-brown btn-block" type="submit" style="max-width:320px;margin:18px auto 0">تغيير إيميل الدخول</button></form>' +
-    '<div id="ownersBox">' + ownersBoxHtml() + '</div>' +
-    '<div id="recoveryBox">' + recoveryBoxHtml() + '</div>';
+    return tabs +
+      '<form id="settingsForm" novalidate>' +
+        '<div data-set-panel="store"' + hide('store') + '>' + mailNote +
+          '<div class="form-grid" style="background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)">' +
+            '<div class="field"><label>رقم التليفون</label><input name="phone" value="' + esc(s.phone) + '" dir="ltr" style="text-align:right"><span class="err">اكتبي الرقم</span></div>' +
+            '<div class="field"><label>رقم الواتساب (بكود الدولة بدون +)</label><input name="wa" value="' + esc(s.wa) + '" dir="ltr" style="text-align:right"><span class="err">اكتبي رقم الواتساب صح</span></div>' +
+            '<div class="field"><label>حساب إنستجرام (بدون @)</label><input name="ig" value="' + esc(s.ig) + '" dir="ltr" style="text-align:right"></div>' +
+            '<div class="field"><label>رابط صفحة الفيسبوك (اختياري)</label><input name="fb" value="' + esc(s.fb || '') + '" dir="ltr" style="text-align:right" placeholder="https://facebook.com/yourpage"><span class="err">اكتبي رابط صحيح زي https://facebook.com/اسم_الصفحة</span></div>' +
+            '<div class="field"><label>إيميل المحل لاستقبال إشعارات الطلبات</label><input name="notifyEmail" type="email" value="' + esc(s.notifyEmail || '') + '" dir="ltr" style="text-align:right" placeholder="name@example.com"><span class="err">اكتبي إيميل صحيح</span></div>' +
+            '<div class="field full"><label class="check-line"><input type="checkbox" name="deliveryQuote"' + (s.deliveryQuote ? ' checked' : '') + '> التوصيل بيتحدد على واتساب</label><span class="hint">لو فعّلتيها، بنخفي رسوم التوصيل وخانة «التوصيل مجاني»، وهنقول للعميل يتمم الأوردر على واتساب علشان نحدد سعر التوصيل.</span></div>' +
+            '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>رسوم التوصيل (ج.م)</label><input name="delivery" type="number" min="0" value="' + (Number(s.delivery) || 0) + '"><span class="err">اكتبي رقم صحيح</span></div>' +
+            '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>التوصيل مجاني للطلبات فوق (ج.م)</label><input name="freeOver" type="number" min="0" value="' + (Number(s.freeOver) || 0) + '"><span class="err">اكتبي رقم صحيح (0 لو مفيش توصيل مجاني)</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div data-set-panel="cards"' + hide('cards') + '>' +
+          '<div style="background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)">' +
+            '<h3 style="color:var(--brown-dark);font-family:\'El Messiri\',serif;font-size:1.15rem;margin:0 0 6px">كروت الأقسام اللي في الصفحة الرئيسية</h3>' +
+            '<p class="hint" style="display:block;margin:0 0 14px">دي الكروت الكبيرة اللي تحت أول الصفحة الرئيسية. تقدري تغيّري الاسم والوصف والصورة، أو تزوّدي كروت جديدة، وكل كرت تختاري توديه فين.</p>' +
+            '<div id="homeCards">' + homeCards().map(cardEditHtml).join('') + '</div>' +
+            '<div><button class="btn btn-ghost" type="button" data-action="card-add" style="font-size:.86rem">' + IC.plus + ' أضف كرت جديد</button></div>' +
+          '</div>' +
+        '</div>' +
+        '<div data-set-panel="sizes"' + hide('sizes') + '>' +
+          '<div class="form-grid" style="background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)">' +
+            '<div class="field full"><label>دليل المقاسات (كل سطر: المقاس | السن | الطول)</label><textarea name="sizeGuide" rows="12" style="min-height:240px" placeholder="حديثي الولادة | أول شهر | 50 – 56 سم">' + esc(sizeGuideRows().map(function (r) { return r.join(' | '); }).join('\n')) + '</textarea><span class="hint">تقدري تعدّلي أي سطر، تزوّدي مقاسات جديدة، أو تشيلي سطر. استخدمي | بين الأجزاء.</span><span class="err">اكتبي صف واحد على الأقل</span></div>' +
+          '</div>' +
+        '</div>' +
+        '<div id="settingsSave"' + hide('account') + '><button class="btn btn-brown btn-block" type="submit" style="max-width:320px;margin:20px auto 0">حفظ الإعدادات</button></div>' +
+      '</form>' +
+      '<div data-set-panel="account"' + hide('account') + '>' +
+        '<h3 style="margin:0 0 8px;font-size:1.15rem">إيميل الدخول للوحة</h3>' +
+        '<p style="color:var(--muted);font-size:.92rem;margin-bottom:12px">ده الإيميل اللي بتدخلي بيه لوحة المتجر. تقدر تغيّريه لأي إيميل تاني، وهتدخلي بالإيميل الجديد على طول.</p>' +
+        '<form id="accountForm" novalidate><div class="form-grid" style="background:#fff;border:1px solid var(--line);border-radius:24px;padding:22px;box-shadow:var(--shadow)">' +
+          '<div class="field"><label>إيميل الدخول الحالي</label><input value="' + esc(state.user ? state.user.email : '') + '" dir="ltr" style="text-align:right" disabled></div>' +
+          '<div class="field"><label>إيميل الدخول الجديد</label><input name="email" type="email" dir="ltr" style="text-align:right" placeholder="name@example.com" autocomplete="off"><span class="err">اكتبي إيميل صحيح</span></div>' +
+          '<div class="field full"><label>كلمة السر الحالية (للتأكيد)</label><input name="password" type="password" dir="ltr" style="text-align:right" autocomplete="current-password"><span class="err">كلمة السر الحالية غلط</span></div>' +
+        '</div><button class="btn btn-brown btn-block" type="submit" style="max-width:320px;margin:18px auto 0">تغيير إيميل الدخول</button></form>' +
+        '<div id="ownersBox">' + ownersBoxHtml() + '</div>' +
+        '<div id="recoveryBox">' + recoveryBoxHtml() + '</div>' +
+      '</div>';
   }
 
   function cardEditHtml(c) {
@@ -1295,6 +1319,7 @@
     }
     else if (a === 'auth-tab') { location.hash = el.getAttribute('data-mode') === 'register' ? '#/account?mode=register' : '#/account'; }
     else if (a === 'admin-tab') { state.adminTab = el.getAttribute('data-tab'); renderAdmin(); }
+    else if (a === 'set-sub') { state.setSub = el.getAttribute('data-sub'); renderAdmin(); }
     else if (a === 'card-add') {
       var cbox = $('#homeCards'); if (cbox) cbox.insertAdjacentHTML('beforeend', cardEditHtml({}));
     }
