@@ -11,10 +11,31 @@ const SIZES = {
   baby: ['0-3 شهور', '3-6 شهور', '6-12 شهر', '12-18 شهر'],
   kids: ['2-3 سنين', '3-4 سنين', '4-5 سنين', '5-6 سنين', '6-7 سنين']
 };
+const DEFAULT_SIZE_GUIDE = [
+  ['حديثي الولادة', 'أول شهر', '50 – 56 سم'],
+  ['0-3 شهور', '1 – 3 شهور', '56 – 62 سم'],
+  ['3-6 شهور', '3 – 6 شهور', '62 – 68 سم'],
+  ['6-12 شهر', '6 – 12 شهر', '68 – 80 سم'],
+  ['12-18 شهر', 'سنة – سنة ونص', '80 – 86 سم'],
+  ['2-3 سنين', 'سنتين – 3 سنين', '86 – 98 سم'],
+  ['3-5 سنين', '3 – 5 سنين', '98 – 110 سم'],
+  ['5-7 سنين', '5 – 7 سنين', '110 – 122 سم']
+];
 const DEFAULT_SETTINGS = {
   phone: '01093542346', wa: '201093542346', ig: 'nabtakids',
-  delivery: '50', freeOver: '1000', deliveryQuote: '', fb: '', notifyEmail: '', recoverHash: ''
+  delivery: '50', freeOver: '1000', deliveryQuote: '', fb: '', notifyEmail: '', recoverHash: '',
+  sizeGuide: JSON.stringify(DEFAULT_SIZE_GUIDE)
 };
+function cleanSizeGuide(v) {
+  let rows = v;
+  if (typeof v === 'string') { try { rows = JSON.parse(v); } catch (e) { rows = null; } }
+  if (!Array.isArray(rows)) return null;
+  const out = rows.map(r => {
+    const a = Array.isArray(r) ? r : [r];
+    return [0, 1, 2].map(i => String(a[i] == null ? '' : a[i]).trim().slice(0, 40));
+  }).filter(r => r[0]);
+  return out.slice(0, 30);
+}
 const DEFAULT_PRODUCTS = [
   { id: 'p1', name: 'طقم بنوتة وردي', cat: 'baby', isSet: 1, price: 420, oldPrice: 0, img: 'assets/p1.jpg', badge: 'الأكثر طلبًا', badgeStyle: '', desc: 'طقم قطعتين مضلّع بخامة قطن ناعمة: بلوزة بأزرار وبنطلون واسع. دافي ومريح ومناسب للبيت والخروج.', sizes: ['0-3 شهور', '3-6 شهور', '6-12 شهر', '12-18 شهر'] },
   { id: 'p2', name: 'أفرول بيبي بيج', cat: 'baby', isSet: 0, price: 380, oldPrice: 0, img: 'assets/p2.jpg', badge: 'جديد', badgeStyle: 'sage', desc: 'أفرول قطعة واحدة بأزرار من تحت وسوستة قدام، برسمة دبدوب لطيفة. مقفول ومريح للبيبي في اللعب والنوم.', sizes: ['0-3 شهور', '3-6 شهور', '6-12 شهر', '12-18 شهر'] },
@@ -90,7 +111,7 @@ async function initDb(env) {
     db.prepare('CREATE TABLE IF NOT EXISTS password_resets (user_id TEXT PRIMARY KEY, code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, created_at TEXT NOT NULL)'),
     db.prepare('CREATE TABLE IF NOT EXISTS visits (day TEXT PRIMARY KEY, n INTEGER NOT NULL DEFAULT 0)')
   ]);
-  for (const [col, def] of [['hidden', 'INTEGER NOT NULL DEFAULT 0'], ['sold_out', 'INTEGER NOT NULL DEFAULT 0']]) {
+  for (const [col, def] of [['hidden', 'INTEGER NOT NULL DEFAULT 0'], ['sold_out', 'INTEGER NOT NULL DEFAULT 0'], ['hide_price', 'INTEGER NOT NULL DEFAULT 0']]) {
     try { await db.prepare('ALTER TABLE products ADD COLUMN ' + col + ' ' + def).run(); } catch (e) {}
   }
   await db.batch(Object.entries(DEFAULT_SETTINGS).map(([k, v]) =>
@@ -106,7 +127,7 @@ async function insertDefaultProducts(env) {
 }
 function productFromRow(r) {
   let sizes = []; try { sizes = JSON.parse(r.sizes || '[]'); } catch (e) {}
-  return { id: r.id, name: r.name, cat: r.cat, isSet: !!r.is_set, price: r.price, oldPrice: r.old_price, img: r.img, badge: r.badge, badgeStyle: r.badge_style, desc: r.desc, sizes, hidden: !!r.hidden, soldOut: !!r.sold_out };
+  return { id: r.id, name: r.name, cat: r.cat, isSet: !!r.is_set, price: r.price, oldPrice: r.old_price, img: r.img, badge: r.badge, badgeStyle: r.badge_style, desc: r.desc, sizes, hidden: !!r.hidden, soldOut: !!r.sold_out, hidePrice: !!r.hide_price };
 }
 async function listProducts(env) {
   const { results } = await env.DB.prepare('SELECT * FROM products ORDER BY sort ASC, created_at ASC').all();
@@ -119,7 +140,7 @@ async function allSettings(env) {
   return out;
 }
 function publicSettings(s) {
-  return { phone: s.phone, wa: s.wa, ig: s.ig, fb: s.fb || '', delivery: Number(s.delivery) || 0, freeOver: Number(s.freeOver) || 0, deliveryQuote: s.deliveryQuote === '1' };
+  return { phone: s.phone, wa: s.wa, ig: s.ig, fb: s.fb || '', delivery: Number(s.delivery) || 0, freeOver: Number(s.freeOver) || 0, deliveryQuote: s.deliveryQuote === '1', sizeGuide: s.sizeGuide || '' };
 }
 function adminSettings(s) {
   return Object.assign(publicSettings(s), { notifyEmail: s.notifyEmail || '' });
@@ -324,7 +345,9 @@ async function createOrder(request, env, user, origin) {
 /* ------------------------------ validation ------------------------------ */
 function cleanProductInput(b) {
   const name = String(b.name || '').trim().slice(0, 80);
-  const price = Math.round(Number(b.price));
+  const hidePrice = b.hidePrice ? 1 : 0;
+  let price = Math.round(Number(b.price));
+  if (hidePrice && (!isFinite(price) || price < 0 || price > 100000)) price = 0;
   const cat = b.cat === 'kids' ? 'kids' : 'baby';
   const sizes = (Array.isArray(b.sizes) ? b.sizes : []).map(s => String(s).trim()).filter(Boolean).slice(0, 12);
   const img = String(b.img || '').trim();
@@ -332,11 +355,11 @@ function cleanProductInput(b) {
   const badgeStyle = ['', 'sage', 'pink'].indexOf(b.badgeStyle) > -1 ? b.badgeStyle : '';
   const desc = String(b.desc || '').trim().slice(0, 800);
   if (name.length < 2) return { error: 'اكتبي اسم المنتج' };
-  if (!isFinite(price) || price < 1 || price > 100000) return { error: 'السعر مش صحيح' };
+  if (!hidePrice && (!isFinite(price) || price < 1 || price > 100000)) return { error: 'السعر مش صحيح' };
   if (!sizes.length) return { error: 'اكتبي مقاس واحد على الأقل' };
   if (!img) return { error: 'اختاري صورة للمنتج' };
   if (img.length > 500) return { error: 'رابط الصورة طويل' };
-  return { data: { name, cat, isSet: b.isSet ? 1 : 0, price, img, badge, badgeStyle, desc, sizes } };
+  return { data: { name, cat, isSet: b.isSet ? 1 : 0, price, hidePrice, img, badge, badgeStyle, desc, sizes } };
 }
 
 /* ------------------------------ admin ------------------------------ */
@@ -729,9 +752,9 @@ async function api(request, env, url, ctx) {
       const id = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
       const minSort = await db.prepare('SELECT MIN(sort) AS m FROM products').first();
       const sort = (minSort && minSort.m != null) ? minSort.m - 1 : 0;
-      await db.prepare('INSERT INTO products (id, name, cat, is_set, price, old_price, img, badge, badge_style, desc, sizes, sort, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(id, d.name, d.cat, d.isSet, d.price, 0, d.img, d.badge, d.badgeStyle, d.desc, JSON.stringify(d.sizes), sort, nowIso()).run();
-      return json({ product: { id, name: d.name, cat: d.cat, isSet: !!d.isSet, price: d.price, oldPrice: 0, img: d.img, badge: d.badge, badgeStyle: d.badgeStyle, desc: d.desc, sizes: d.sizes }, products: await listProducts(env) }, 201);
+      await db.prepare('INSERT INTO products (id, name, cat, is_set, price, hide_price, old_price, img, badge, badge_style, desc, sizes, sort, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(id, d.name, d.cat, d.isSet, d.price, d.hidePrice, 0, d.img, d.badge, d.badgeStyle, d.desc, JSON.stringify(d.sizes), sort, nowIso()).run();
+      return json({ product: { id, name: d.name, cat: d.cat, isSet: !!d.isSet, price: d.price, hidePrice: !!d.hidePrice, oldPrice: 0, img: d.img, badge: d.badge, badgeStyle: d.badgeStyle, desc: d.desc, sizes: d.sizes }, products: await listProducts(env) }, 201);
     }
     const pav = /^\/api\/admin\/products\/([^/]+)\/availability$/.exec(path);
     if (pav && method === 'PUT') {
@@ -752,8 +775,8 @@ async function api(request, env, url, ctx) {
       const c = cleanProductInput(await readJson(request));
       if (c.error) return err(c.error, 400);
       const d = c.data;
-      await db.prepare('UPDATE products SET name=?, cat=?, is_set=?, price=?, img=?, badge=?, badge_style=?, desc=?, sizes=? WHERE id=?')
-        .bind(d.name, d.cat, d.isSet, d.price, d.img, d.badge, d.badgeStyle, d.desc, JSON.stringify(d.sizes), id).run();
+      await db.prepare('UPDATE products SET name=?, cat=?, is_set=?, price=?, hide_price=?, img=?, badge=?, badge_style=?, desc=?, sizes=? WHERE id=?')
+        .bind(d.name, d.cat, d.isSet, d.price, d.hidePrice, d.img, d.badge, d.badgeStyle, d.desc, JSON.stringify(d.sizes), id).run();
       return json({ products: await listProducts(env) });
     }
     if (pm && method === 'DELETE') {
@@ -806,6 +829,11 @@ async function api(request, env, url, ctx) {
       if (notifyEmail && !EMAIL_RE.test(notifyEmail)) return err('إيميل الإشعارات مش صحيح', 400, { field: 'notifyEmail' });
       const deliveryQuote = b.deliveryQuote ? '1' : '';
       const vals = { phone, wa, ig, delivery: String(Math.round(delivery)), freeOver: String(Math.round(freeOver)), deliveryQuote, fb, notifyEmail };
+      if (b.sizeGuide !== undefined) {
+        const guide = cleanSizeGuide(b.sizeGuide);
+        if (!guide || !guide.length) return err('اكتبي صف واحد على الأقل في دليل المقاسات', 400, { field: 'sizeGuide' });
+        vals.sizeGuide = JSON.stringify(guide);
+      }
       await db.batch(Object.entries(vals).map(([k, v]) => db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, v)));
       const s = await allSettings(env);
       return json({ settings: adminSettings(s) });
