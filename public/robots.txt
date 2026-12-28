@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+
+Sitemap: https://nabta.alhelm2500.workers.dev/sitemap.xml
