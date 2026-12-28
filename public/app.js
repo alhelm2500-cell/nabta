@@ -608,7 +608,8 @@
 
   /* ---------- account ---------- */
   function authFormsHtml(mode) {
-    var login = mode !== 'register' && mode !== 'recover' && mode !== 'recover-code' && mode !== 'recover-link';
+    var setup = mode === 'setup';
+    var login = !setup && mode !== 'register' && mode !== 'recover' && mode !== 'recover-code' && mode !== 'recover-link';
     var recover = mode === 'recover' || mode === 'recover-code' || mode === 'recover-link';
     return '<div class="auth-box">' +
       '<div class="auth-tabs"><button type="button" class="chip' + (login ? ' on' : '') + '" data-action="auth-tab" data-mode="login" aria-pressed="' + login + '">تسجيل الدخول</button><button type="button" class="chip' + (mode === 'register' ? ' on' : '') + '" data-action="auth-tab" data-mode="register" aria-pressed="' + (mode === 'register') + '">حساب جديد</button></div>' +
@@ -619,7 +620,20 @@
           '<p class="form-err" id="loginErr" style="display:none"></p>' +
           '<button class="btn btn-brown btn-block" type="submit">دخول</button>' +
         '</form>' +
-        '<p style="margin-top:12px;text-align:center"><a href="#/account?mode=recover" style="color:var(--muted);font-size:.88rem;text-decoration:underline">لو صاحبة المحل نسيت كلمة السر، اضغطي هنا</a></p>'
+        '<p style="margin-top:12px;text-align:center"><a href="#/account?mode=recover" style="color:var(--muted);font-size:.88rem;text-decoration:underline">لو صاحبة المحل نسيت كلمة السر، اضغطي هنا</a></p>' +
+        (state.admin && state.admin.needsSetup ? '<p style="margin-top:8px;text-align:center"><a href="#/account?mode=setup" style="color:var(--brown);font-size:.9rem;font-weight:700;text-decoration:underline">أول مرة؟ إنشاء حساب صاحبة المحل</a></p>' : '')
+      : setup ?
+        '<form id="setupForm" novalidate>' +
+          '<p style="color:var(--muted);font-size:.9rem;line-height:1.9;margin-bottom:12px">أول مرة على الموقع الجديد: اكتبي كود التفعيل، وبعدين بيانات حسابك إنتِ (صاحبة المحل). الكود محفوظ عندك في ملف <b>admin-setup-code</b>.</p>' +
+          '<div class="field"><label for="stCode">كود التفعيل</label><input id="stCode" name="code" autocomplete="off" dir="ltr" style="text-align:right" placeholder="NABTA-XXXX-XXXX"><span class="err">اكتبي كود التفعيل</span></div>' +
+          '<div class="field"><label for="stName">اسمك</label><input id="stName" name="name" autocomplete="name" placeholder="مثال: صاحبة نبته"><span class="err">اكتبي اسمك</span></div>' +
+          '<div class="field"><label for="stEmail">الإيميل (هتدخلي بيه)</label><input id="stEmail" name="email" type="email" autocomplete="email" dir="ltr" style="text-align:right" placeholder="name@example.com"><span class="err">اكتبي إيميل صحيح</span></div>' +
+          '<div class="field"><label for="stPass">كلمة السر (6 على الأقل)</label><input id="stPass" name="password" type="password" autocomplete="new-password"><span class="err">كلمة السر لازم 6 على الأقل</span></div>' +
+          '<div class="field"><label for="stPass2">أكدي كلمة السر</label><input id="stPass2" name="password2" type="password" autocomplete="new-password"><span class="err">كلمتا السر مش متطابقتين</span></div>' +
+          '<p class="form-err" id="setupErr" style="display:none"></p>' +
+          '<button class="btn btn-brown btn-block" type="submit">إنشاء حساب صاحبة المحل</button>' +
+          '<p style="margin-top:12px;text-align:center"><a href="#/account?next=admin" style="color:var(--muted);font-size:.88rem;text-decoration:underline">رجوع لتسجيل الدخول</a></p>' +
+        '</form>'
       : recover ?
         (mode === 'recover-link' ?
           '<form id="linkRecoverForm" novalidate>' +
@@ -698,7 +712,7 @@
     }
     var mode = hashQuery('mode');
     var isRec = mode === 'recover' || mode === 'recover-code' || mode === 'recover-link';
-    setApp(pageHead('حسابي', mode === 'recover-link' ? 'تعيين كلمة سر جديدة' : (isRec ? 'استرجاع كلمة السر' : 'تسجيل الدخول'), mode === 'recover-link' ? 'من رابط الاسترجاع: اكتبي كلمة السر الجديدة بس.' : (isRec ? 'لصاحبة المحل بس: رابط الاسترجاع أو كود على الإيميل أو كود التفعيل.' : 'ادخلي لحسابك أو اعملي حساب جديد في دقيقة.')) +
+    setApp(pageHead('حسابي', mode === 'setup' ? 'إنشاء حساب صاحبة المحل' : (mode === 'recover-link' ? 'تعيين كلمة سر جديدة' : (isRec ? 'استرجاع كلمة السر' : 'تسجيل الدخول')), mode === 'setup' ? 'أول مرة على الموقع الجديد: كود التفعيل وبياناتك.' : (mode === 'recover-link' ? 'من رابط الاسترجاع: اكتبي كلمة السر الجديدة بس.' : (isRec ? 'لصاحبة المحل بس: رابط الاسترجاع أو كود على الإيميل أو كود التفعيل.' : 'ادخلي لحسابك أو اعملي حساب جديد في دقيقة.'))) +
       '<section class="account"><div class="wrap">' + authFormsHtml(mode) + '</div></section>');
   }
 
@@ -1311,6 +1325,29 @@
     var f = e.target;
     if (!f || !f.id) return;
     if (f.id === 'checkoutForm') { e.preventDefault(); placeOrder(f); }
+    else if (f.id === 'setupForm') {
+      e.preventDefault();
+      var stF = f.elements, stErr = $('#setupErr'); stErr.style.display = 'none';
+      var stBad = false;
+      function stmk(field, ok, msg) { var el = stF[field].closest('.field'); el.classList.toggle('bad', !ok); el.querySelector('.err').textContent = ok ? '' : msg; if (!ok) stBad = true; }
+      var stCode = stF.code.value.trim(), stName = stF.name.value.trim(), stEmail = stF.email.value.trim(), stPass = stF.password.value;
+      stmk('code', stCode.length >= 4, 'اكتبي كود التفعيل');
+      stmk('name', stName.length >= 2, 'اكتبي اسمك');
+      stmk('email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(stEmail), 'اكتبي إيميل صحيح');
+      stmk('password', stPass.length >= 6, 'كلمة السر لازم 6 على الأقل');
+      stmk('password2', stPass.length >= 6 && stF.password2.value === stPass, 'كلمتا السر مش متطابقتين');
+      if (stBad) { toast('راجعي الحقول الغلط'); return; }
+      api('POST', '/admin/setup', { code: stCode, name: stName, email: stEmail, password: stPass }).then(function (d) {
+        state.user = d.user;
+        toast('اتعمل حساب صاحبة المحل 🌿');
+        return refresh();
+      }).then(function () { afterAuth('admin'); })
+        .catch(function (er) {
+        var fl = er.field && stF[er.field] ? stF[er.field].closest('.field') : null;
+        if (fl) { fl.classList.add('bad'); fl.querySelector('.err').textContent = er.message; }
+        stErr.textContent = er.message || 'الحساب ماتعملش، جرّبي تاني'; stErr.style.display = 'block';
+      });
+    }
     else if (f.id === 'loginForm') {
       e.preventDefault();
       var errEl = $('#loginErr'); errEl.style.display = 'none';
