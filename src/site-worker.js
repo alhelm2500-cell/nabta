@@ -40,8 +40,12 @@ function cleanHomeCards(v) {
   return list.map(c => {
     c = c && typeof c === 'object' ? c : {};
     const s = (x, n) => String(x == null ? '' : x).trim().slice(0, n);
+    const rawImg = String(c.img == null ? '' : c.img).trim();
+    const img = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(rawImg)
+      ? (rawImg.length <= 360000 ? rawImg : '')
+      : rawImg.slice(0, 200);
     return {
-      title: s(c.title, 40), desc: s(c.desc, 70), tag: s(c.tag, 24), img: s(c.img, 200),
+      title: s(c.title, 40), desc: s(c.desc, 70), tag: s(c.tag, 24), img: img,
       target: targets.indexOf(c.target) > -1 ? c.target : 'all', q: s(c.q, 40)
     };
   }).filter(c => c.title).slice(0, 12);
@@ -858,6 +862,7 @@ async function api(request, env, url, ctx) {
       if (b.homeCards !== undefined) {
         const cards = cleanHomeCards(b.homeCards);
         if (!cards || !cards.length) return err('اكتبي اسم كرت واحد على الأقل', 400, { field: 'homeCards' });
+        if (JSON.stringify(cards).length > 1400000) return err('صور الكروت كبيرة — جرّبي صور أصغر أو عدد كروت أقل', 400, { field: 'homeCards' });
         vals.homeCards = JSON.stringify(cards);
       }
       await db.batch(Object.entries(vals).map(([k, v]) => db.prepare('INSERT INTO settings (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v').bind(k, v)));
