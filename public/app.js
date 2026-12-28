@@ -885,12 +885,41 @@
         '<div class="field"><label>اسم الكرت</label><input data-card-field="title" value="' + esc(c.title || '') + '" placeholder="مثال: مواليد وبيبي"></div>' +
         '<div class="field"><label>الكتابة الصغيرة اللي فوق (اختياري)</label><input data-card-field="tag" value="' + esc(c.tag || '') + '" placeholder="مثال: من 0 لـ 18 شهر"></div>' +
         '<div class="field full"><label>الوصف تحت الاسم</label><input data-card-field="desc" value="' + esc(c.desc || '') + '" placeholder="مثال: أفرولات وأطقم وفستان ناعمة"></div>' +
-        '<div class="field"><label>الصورة (اسمها أو رابطها)</label><input data-card-field="img" value="' + esc(c.img || '') + '" dir="ltr" style="text-align:right" placeholder="assets/p1.jpg"></div>' +
+        '<div class="field full"><label>صورة الكرت</label><div class="img-pick">' +
+          '<img data-card-prev src="' + esc(c.img || 'assets/p1.jpg') + '" alt="">' +
+          '<label class="file-btn">ارفعي صورة<input type="file" data-card-file accept="image/jpeg,image/png,image/webp"></label>' +
+          '<input data-card-url value="' + esc(c.img && c.img.indexOf('data:') !== 0 ? c.img : '') + '" dir="ltr" style="text-align:right;flex:1;min-width:140px" placeholder="أو اكتبي اسم الصورة: assets/p1.jpg">' +
+          '<input type="hidden" data-card-field="img" value="' + esc(c.img || '') + '">' +
+        '</div><span class="hint">أحسن مقاس للصورة بالطول (زي 4×5). متنسيش تضغطي «حفظ الإعدادات» بعد الرفع.</span></div>' +
         '<div class="field"><label>لما العميل يضغط عليها يروح فين؟</label><select data-card-field="target">' + targets.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === t ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
         '<div class="field full"><label>كلمة البحث (لو اخترتي «بحث بكلمة»)</label><input data-card-field="q" value="' + esc(c.q || '') + '" placeholder="مثال: فستان"></div>' +
       '</div>' +
       '<p style="text-align:left;margin:8px 0 0"><button class="btn btn-ghost" type="button" data-action="card-del" style="font-size:.82rem;padding:7px 14px">' + IC.trash + ' شيل الكرت ده</button></p>' +
     '</div>';
+  }
+
+  function shrinkCardImage(f, done) {
+    var reader = new FileReader();
+    reader.onerror = function () { done(''); };
+    reader.onload = function () {
+      var img = new Image();
+      img.onerror = function () { done(''); };
+      img.onload = function () {
+        var MAX = 900, s = Math.min(1, MAX / img.width, MAX / img.height);
+        var w = Math.max(1, Math.round(img.width * s)), h = Math.max(1, Math.round(img.height * s));
+        function draw(cw, ch) {
+          var c = document.createElement('canvas'); c.width = cw; c.height = ch;
+          var ctx = c.getContext('2d'); ctx.fillStyle = '#F5ECDF'; ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch); return c;
+        }
+        var c = draw(w, h), q = 0.82, url = c.toDataURL('image/jpeg', q);
+        while (url.length > 300000 && q > 0.45) { q -= 0.12; url = c.toDataURL('image/jpeg', q); }
+        if (url.length > 300000) url = draw(Math.max(1, Math.round(w * 0.65)), Math.max(1, Math.round(h * 0.65))).toDataURL('image/jpeg', 0.7);
+        done(url.length <= 350000 ? url : '');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
   }
 
   function findCustomer(id) { var l = state.adminCustomers || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
@@ -1016,8 +1045,11 @@
     var guideRows = String(F.sizeGuide.value || '').split(/\r?\n/).map(function (line) { return line.split('|').map(function (c) { return c.trim(); }); }).filter(function (r) { return r[0]; }).map(function (r) { return [r[0] || '', r[1] || '', r[2] || '']; });
     var hcRows = $$('#homeCards [data-card]').map(function (box) {
       function cv(f) { var el = box.querySelector('[data-card-field="' + f + '"]'); return el ? el.value.trim() : ''; }
-      return { title: cv('title'), desc: cv('desc'), tag: cv('tag'), img: cv('img'), target: cv('target') || 'all', q: cv('q') };
+      var urlEl = box.querySelector('[data-card-url]');
+      var img = (urlEl ? urlEl.value.trim() : '') || cv('img');
+      return { title: cv('title'), desc: cv('desc'), tag: cv('tag'), img: img, target: cv('target') || 'all', q: cv('q') };
     }).filter(function (c) { return c.title.length > 0; });
+    if (JSON.stringify(hcRows).length > 1350000) { toast('صور الكروت كبيرة — جرّبي صور أصغر أو عدد كروت أقل'); return; }
     var bad = false;
     function mark(field, ok) { var f = F[field].closest('.field'); f.classList.toggle('bad', !ok); if (!ok) bad = true; }
     mark('phone', phone.length >= 7);
@@ -1362,6 +1394,20 @@
     var t = e.target;
     if (!t || !t.getAttribute) return;
     if (t.id === 'shopSort') { state.shop.sort = t.value; renderShopGrid(); }
+    else if (t.hasAttribute('data-card-file')) {
+      var cf = t.files && t.files[0]; if (!cf) return;
+      var cbox = t.closest('[data-card]'); if (!cbox) return;
+      if (cf.size > 15 * 1024 * 1024) { toast('الصورة كبيرة — جرّبي صورة أصغر من 15 ميجا'); t.value = ''; return; }
+      toast('جاري تجهيز الصورة…');
+      shrinkCardImage(cf, function (url) {
+        t.value = '';
+        if (!url) { toast('الصورة دي كبيرة أو مش واضحة — جرّبي صورة تانية'); return; }
+        var hid = cbox.querySelector('[data-card-field="img"]'); if (hid) hid.value = url;
+        var u = cbox.querySelector('[data-card-url]'); if (u) u.value = '';
+        var pv = cbox.querySelector('[data-card-prev]'); if (pv) pv.src = url;
+        toast('الصورة جاهزة ✓ متنسيش تضغطي «حفظ الإعدادات»');
+      });
+    }
     else if (t.name === 'deliveryQuote' && t.closest('#settingsForm')) {
       $$('[data-delivery-field]', t.closest('#settingsForm')).forEach(function (el) { el.style.display = t.checked ? 'none' : ''; });
     }
@@ -1400,6 +1446,13 @@
         renderShopGrid();
         var inp = $('#shopSearch'); if (inp && document.activeElement !== inp) inp.value = state.shop.q;
       }, 140);
+    }
+    else if (t && t.hasAttribute && t.hasAttribute('data-card-url')) {
+      var cbox2 = t.closest('[data-card]'); if (!cbox2) return;
+      var hid2 = cbox2.querySelector('[data-card-field="img"]');
+      if (hid2 && hid2.value.indexOf('data:') === 0) hid2.value = '';
+      var pv2 = cbox2.querySelector('[data-card-prev]');
+      if (pv2 && t.value.trim()) pv2.src = t.value.trim();
     }
   });
 
