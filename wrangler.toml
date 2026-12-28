@@ -1,0 +1,20 @@
+name = "nabta"
+main = "src/site-worker.js"
+compatibility_date = "2026-12-01"
+
+# Static storefront files (index.html, app.js, styles.css, data.js, assets/)
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*", "/img/*"]
+
+# Database (products, orders, customers, settings)
+[[d1_databases]]
+binding = "DB"
+database_name = "nabta"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+# Image storage for photos uploaded from the admin panel
+[[r2_buckets]]
+binding = "FILES"
+bucket_name = "nabta-files"
