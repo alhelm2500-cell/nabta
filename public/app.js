@@ -23,6 +23,11 @@
     ['3-5 سنين', '3 – 5 سنين', '98 – 110 سم'],
     ['5-7 سنين', '5 – 7 سنين', '110 – 122 سم']
   ];
+  var DEFAULT_HOME_CARDS = [
+    { title: 'مواليد وبيبي', desc: 'أفرولات وأطقم وفستان ناعمة', tag: 'من 0 لـ 18 شهر', img: 'assets/p1.jpg', target: 'baby', q: '' },
+    { title: 'أطفال', desc: 'تيشيرتات وأطقم مريحة', tag: 'من سنتين لـ 7 سنين', img: 'assets/p5.jpg', target: 'kids', q: '' },
+    { title: 'أطقم كاملة', desc: 'طقم كامل بمقاس واحد', tag: 'جاهز للهدية', img: 'assets/p4.jpg', target: 'set', q: '' }
+  ];
 
   var IC = {
     heart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21.2l7.7-7.8 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
@@ -44,7 +49,8 @@
     heartBig: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1.1 1L12 21.2l7.7-7.8 1.1-1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
     eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
     eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>',
-    soldout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>'
+    soldout: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/></svg>',
+    tag: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.3" fill="currentColor"/></svg>'
   };
 
   /* ---------- helpers ---------- */
@@ -91,6 +97,18 @@
     else if (typeof raw === 'string' && raw) { try { rows = JSON.parse(raw); } catch (e) { rows = null; } }
     if (!Array.isArray(rows) || !rows.length) rows = DEFAULT_SIZE_GUIDE;
     return rows.filter(function (r) { return r && String(r[0] || '').trim(); }).map(function (r) { return [String(r[0] || ''), String(r[1] || ''), String(r[2] || '')]; });
+  }
+  function homeCards() {
+    var raw = state.settings && state.settings.homeCards, list = null;
+    if (Array.isArray(raw)) list = raw;
+    else if (typeof raw === 'string' && raw) { try { list = JSON.parse(raw); } catch (e) { list = null; } }
+    if (!Array.isArray(list) || !list.length) list = DEFAULT_HOME_CARDS;
+    return list.filter(function (c) { return c && String(c.title || '').trim(); }).map(function (c) {
+      return {
+        title: String(c.title || ''), desc: String(c.desc || ''), tag: String(c.tag || ''), img: String(c.img || ''),
+        target: ['all', 'baby', 'kids', 'set', 'search'].indexOf(c.target) > -1 ? c.target : 'all', q: String(c.q || '')
+      };
+    });
   }
 
   function applyBootstrap(data) {
@@ -269,9 +287,11 @@
     '<section class="cats" id="cats"><div class="wrap">' +
       '<div class="sec-head"><span class="eyebrow">الأقسام</span><h2>اختاري القسم اللي يناسبك</h2><p>من أول ليفة البيبي لحد لبس الأطفال… كله موجود في مكان واحد.</p></div>' +
       '<div class="cats-grid">' +
-        '<button class="cat-card" type="button" data-action="go-cat" data-cat="baby" aria-label="شوف منتجات مواليد وبيبي"><img src="assets/p1.jpg" alt="طقم بنوتة وردي من نبته" loading="lazy"><span class="cat-tag">من 0 لـ 18 شهر</span><span class="cat-body"><b>مواليد وبيبي</b><span>أفرولات وأطقم وفستان ناعمة</span></span></button>' +
-        '<button class="cat-card" type="button" data-action="go-cat" data-cat="kids" aria-label="شوف منتجات الأطفال"><img src="assets/p5.jpg" alt="طقم أطفال قطن من نبته" loading="lazy"><span class="cat-tag">من سنتين لـ 7 سنين</span><span class="cat-body"><b>أطفال</b><span>تيشيرتات وأطقم مريحة</span></span></button>' +
-        '<button class="cat-card" type="button" data-action="go-cat" data-cat="set" aria-label="شوف الأطقم الكاملة"><img src="assets/p4.jpg" alt="طقم بيبي أزرق كامل من نبته" loading="lazy"><span class="cat-tag">جاهز للهدية</span><span class="cat-body"><b>أطقم كاملة</b><span>طقم كامل بمقاس واحد</span></span></button>' +
+        homeCards().map(function (c) {
+          return '<button class="cat-card" type="button" data-action="go-cat" data-cat="' + esc(c.target) + '" data-q="' + esc(c.q) + '" aria-label="' + esc(c.title) + '"><img src="' + esc(c.img || 'assets/p1.jpg') + '" alt="' + esc(c.title) + '" loading="lazy">' +
+            (c.tag ? '<span class="cat-tag">' + esc(c.tag) + '</span>' : '') +
+            '<span class="cat-body"><b>' + esc(c.title) + '</b>' + (c.desc ? '<span>' + esc(c.desc) + '</span>' : '') + '</span></button>';
+        }).join('') +
       '</div>' +
     '</div></section>' +
     '<section class="products"><div class="wrap">' +
@@ -561,7 +581,7 @@
       ? 'https://wa.me/2' + String(o.phone).replace(/\D/g, '') + '?text=' + encodeURIComponent('أهلًا ' + o.name + ' 🌿\nبخصوص طلبك رقم ' + o.no + ' من نبته:')
       : waUrl(orderText(o));
     var waBtn = '<a class="btn btn-wa" style="padding:9px 18px;font-size:.86rem" href="' + esc(waHref) + '" target="_blank" rel="noopener">' + IC.wa + ' ' + (admin ? 'واتساب العميل' : 'ابعتي الطلب على واتساب') + '</a>';
-    var del = admin ? '<button class="icon-btn danger" type="button" data-action="order-del" data-no="' + esc(o.no) + '" aria-label="حذف الطلب">' + IC.trash + '</button>' : '';
+    var del = admin ? '<button class="icon-btn danger" type="button" data-action="order-del" data-no="' + esc(o.no) + '" data-tip="حذف الطلب" aria-label="حذف الطلب">' + IC.trash + '</button>' : '';
     var mailNote = '';
     if (admin) {
       var mt = { sent: 'الإشعار بالإيميل اتبعت ✓', failed: 'الإشعار بالإيميل مابعتش', disabled: 'الإشعارات بالإيميل مش مفعّلة — الطلب متسجل عادي', skipped: 'مفيش إيميل للمحل في الإعدادات' }[o.emailStatus || ''];
@@ -778,9 +798,10 @@
         '<td>' + (p.hidePrice ? '<span style="color:var(--muted);font-size:.84rem">السعر عند الطلب</span>' : num(p.price) + ' ج.م') + '</td>' +
         '<td style="color:var(--muted);font-size:.82rem">' + esc((p.sizes || []).join('، ')) + '</td>' +
         '<td><div class="adm-actions">' +
-          '<button class="icon-btn" type="button" data-action="prod-hide" data-id="' + p.id + '" aria-label="' + (p.hidden ? 'إظهار ' : 'إخفاء ') + esc(p.name) + '" title="' + (p.hidden ? 'إظهار في الموقع' : 'إخفاء من الموقع') + '">' + (p.hidden ? IC.eyeOff : IC.eye) + '</button>' +
-          '<button class="icon-btn' + (p.soldOut ? ' danger' : '') + '" type="button" data-action="prod-soldout" data-id="' + p.id + '" aria-label="' + (p.soldOut ? 'رجّع متاح ' : 'نفذ المخزون ') + esc(p.name) + '" title="' + (p.soldOut ? 'رجّعه متاح' : 'نفذ المخزون') + '">' + IC.soldout + '</button>' +
-          '<button class="icon-btn" type="button" data-action="prod-edit" data-id="' + p.id + '" aria-label="تعديل ' + esc(p.name) + '">' + IC.edit + '</button><button class="icon-btn danger" type="button" data-action="prod-del" data-id="' + p.id + '" aria-label="حذف ' + esc(p.name) + '">' + IC.trash + '</button></div></td>' +
+          '<button class="icon-btn" type="button" data-action="prod-hide" data-id="' + p.id + '" aria-label="' + (p.hidden ? 'إظهار ' : 'إخفاء ') + esc(p.name) + '" data-tip="' + (p.hidden ? 'إظهار المنتج في الموقع' : 'إخفاء المنتج من الموقع') + '">' + (p.hidden ? IC.eyeOff : IC.eye) + '</button>' +
+          '<button class="icon-btn' + (p.hidePrice ? ' danger' : '') + '" type="button" data-action="prod-hideprice" data-id="' + p.id + '" aria-label="' + (p.hidePrice ? 'إظهار سعر ' : 'إخفاء سعر ') + esc(p.name) + '" data-tip="' + (p.hidePrice ? 'إظهار السعر للعملاء' : 'إخفاء السعر (السعر عند الطلب)') + '">' + IC.tag + '</button>' +
+          '<button class="icon-btn' + (p.soldOut ? ' danger' : '') + '" type="button" data-action="prod-soldout" data-id="' + p.id + '" aria-label="' + (p.soldOut ? 'رجّع متاح ' : 'نفذ المخزون ') + esc(p.name) + '" data-tip="' + (p.soldOut ? 'إرجاع المنتج متاح' : 'تحديد المنتج: نفذ المخزون') + '">' + IC.soldout + '</button>' +
+          '<button class="icon-btn" type="button" data-action="prod-edit" data-id="' + p.id + '" aria-label="تعديل ' + esc(p.name) + '" data-tip="تعديل المنتج">' + IC.edit + '</button><button class="icon-btn danger" type="button" data-action="prod-del" data-id="' + p.id + '" aria-label="حذف ' + esc(p.name) + '" data-tip="حذف المنتج">' + IC.trash + '</button></div></td>' +
       '</tr>';
     }).join('') +
     '</tbody></table></div>' +
@@ -840,6 +861,9 @@
       '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>رسوم التوصيل (ج.م)</label><input name="delivery" type="number" min="0" value="' + (Number(s.delivery) || 0) + '"><span class="err">اكتبي رقم صحيح</span></div>' +
       '<div class="field" data-delivery-field' + (s.deliveryQuote ? ' style="display:none"' : '') + '><label>التوصيل مجاني للطلبات فوق (ج.م)</label><input name="freeOver" type="number" min="0" value="' + (Number(s.freeOver) || 0) + '"><span class="err">اكتبي رقم صحيح (0 لو مفيش توصيل مجاني)</span></div>' +
       '<div class="field full"><label>دليل المقاسات (كل سطر: المقاس | السن | الطول)</label><textarea name="sizeGuide" rows="9" style="min-height:190px" placeholder="حديثي الولادة | أول شهر | 50 – 56 سم">' + esc(sizeGuideRows().map(function (r) { return r.join(' | '); }).join('\n')) + '</textarea><span class="hint">تقدري تعدّلي أي سطر، تزوّدي مقاسات جديدة، أو تشيلي سطر. استخدمي | بين الأجزاء.</span><span class="err">اكتبي صف واحد على الأقل</span></div>' +
+      '<div class="field full"><label>كروت الأقسام اللي في الصفحة الرئيسية</label><div id="homeCards">' + homeCards().map(cardEditHtml).join('') + '</div>' +
+        '<div><button class="btn btn-ghost" type="button" data-action="card-add" style="font-size:.86rem">' + IC.plus + ' أضف كرت جديد</button></div>' +
+        '<span class="hint" style="display:block;margin-top:8px">دي الكروت الكبيرة اللي تحت أول الصفحة الرئيسية. تقدري تغيّري الاسم والوصف والصورة، أو تزوّدي كروت جديدة، وكل كرت تختاري توديه فين.</span></div>' +
     '</div><button class="btn btn-brown btn-block" type="submit" style="max-width:320px;margin:18px auto 0">حفظ الإعدادات</button></form>' +
     '<h3 style="margin:34px 0 8px;font-size:1.15rem">إيميل الدخول للوحة</h3>' +
     '<p style="color:var(--muted);font-size:.92rem;margin-bottom:12px">ده الإيميل اللي بتدخلي بيه لوحة المتجر. تقدر تغيّريه لأي إيميل تاني، وهتدخلي بالإيميل الجديد على طول.</p>' +
@@ -850,6 +874,23 @@
     '</div><button class="btn btn-brown btn-block" type="submit" style="max-width:320px;margin:18px auto 0">تغيير إيميل الدخول</button></form>' +
     '<div id="ownersBox">' + ownersBoxHtml() + '</div>' +
     '<div id="recoveryBox">' + recoveryBoxHtml() + '</div>';
+  }
+
+  function cardEditHtml(c) {
+    c = c || {};
+    var targets = [['all', 'كل المنتجات'], ['baby', 'مواليد وبيبي'], ['kids', 'أطفال'], ['set', 'أطقم كاملة'], ['search', 'بحث بكلمة في المنتجات']];
+    var t = c.target || 'all';
+    return '<div data-card style="border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:12px;background:var(--cream)">' +
+      '<div class="form-grid">' +
+        '<div class="field"><label>اسم الكرت</label><input data-card-field="title" value="' + esc(c.title || '') + '" placeholder="مثال: مواليد وبيبي"></div>' +
+        '<div class="field"><label>الكتابة الصغيرة اللي فوق (اختياري)</label><input data-card-field="tag" value="' + esc(c.tag || '') + '" placeholder="مثال: من 0 لـ 18 شهر"></div>' +
+        '<div class="field full"><label>الوصف تحت الاسم</label><input data-card-field="desc" value="' + esc(c.desc || '') + '" placeholder="مثال: أفرولات وأطقم وفستان ناعمة"></div>' +
+        '<div class="field"><label>الصورة (اسمها أو رابطها)</label><input data-card-field="img" value="' + esc(c.img || '') + '" dir="ltr" style="text-align:right" placeholder="assets/p1.jpg"></div>' +
+        '<div class="field"><label>لما العميل يضغط عليها يروح فين؟</label><select data-card-field="target">' + targets.map(function (o) { return '<option value="' + o[0] + '"' + (o[0] === t ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+        '<div class="field full"><label>كلمة البحث (لو اخترتي «بحث بكلمة»)</label><input data-card-field="q" value="' + esc(c.q || '') + '" placeholder="مثال: فستان"></div>' +
+      '</div>' +
+      '<p style="text-align:left;margin:8px 0 0"><button class="btn btn-ghost" type="button" data-action="card-del" style="font-size:.82rem;padding:7px 14px">' + IC.trash + ' شيل الكرت ده</button></p>' +
+    '</div>';
   }
 
   function findCustomer(id) { var l = state.adminCustomers || []; for (var i = 0; i < l.length; i++) if (l[i].id === id) return l[i]; return null; }
@@ -866,9 +907,9 @@
           '<td>' + num(c.orders) + '</td>' +
           '<td>' + num(c.spent) + ' ج.م</td>' +
           '<td><div class="adm-actions">' +
-            '<button class="icon-btn" type="button" data-action="cust-edit" data-id="' + esc(c.id) + '" aria-label="تعديل بيانات ' + esc(c.name) + '" title="تعديل البيانات">' + IC.edit + '</button>' +
-            '<button class="icon-btn" type="button" data-action="cust-pass" data-id="' + esc(c.id) + '" aria-label="كلمة سر جديدة لـ ' + esc(c.name) + '" title="كلمة سر جديدة">' + IC.lock + '</button>' +
-            '<button class="icon-btn danger" type="button" data-action="cust-del" data-id="' + esc(c.id) + '" aria-label="حذف حساب ' + esc(c.name) + '" title="حذف الحساب">' + IC.trash + '</button>' +
+            '<button class="icon-btn" type="button" data-action="cust-edit" data-id="' + esc(c.id) + '" aria-label="تعديل بيانات ' + esc(c.name) + '" data-tip="تعديل بيانات العميل">' + IC.edit + '</button>' +
+            '<button class="icon-btn" type="button" data-action="cust-pass" data-id="' + esc(c.id) + '" aria-label="كلمة سر جديدة لـ ' + esc(c.name) + '" data-tip="تغيير كلمة سر العميل">' + IC.lock + '</button>' +
+            '<button class="icon-btn danger" type="button" data-action="cust-del" data-id="' + esc(c.id) + '" aria-label="حذف حساب ' + esc(c.name) + '" data-tip="حذف حساب العميل">' + IC.trash + '</button>' +
           '</div></td></tr>';
       }).join('') +
       '</tbody></table></div>' +
@@ -973,6 +1014,10 @@
     var delivery = Number(F.delivery.value), freeOver = Number(F.freeOver.value);
     var deliveryQuote = !!(F.deliveryQuote && F.deliveryQuote.checked);
     var guideRows = String(F.sizeGuide.value || '').split(/\r?\n/).map(function (line) { return line.split('|').map(function (c) { return c.trim(); }); }).filter(function (r) { return r[0]; }).map(function (r) { return [r[0] || '', r[1] || '', r[2] || '']; });
+    var hcRows = $$('#homeCards [data-card]').map(function (box) {
+      function cv(f) { var el = box.querySelector('[data-card-field="' + f + '"]'); return el ? el.value.trim() : ''; }
+      return { title: cv('title'), desc: cv('desc'), tag: cv('tag'), img: cv('img'), target: cv('target') || 'all', q: cv('q') };
+    }).filter(function (c) { return c.title.length > 0; });
     var bad = false;
     function mark(field, ok) { var f = F[field].closest('.field'); f.classList.toggle('bad', !ok); if (!ok) bad = true; }
     mark('phone', phone.length >= 7);
@@ -982,8 +1027,9 @@
     mark('notifyEmail', !notifyEmail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(notifyEmail));
     mark('delivery', isFinite(delivery) && delivery >= 0);
     mark('freeOver', isFinite(freeOver) && freeOver >= 0);
+    if (!hcRows.length) { toast('اكتبي اسم كرت واحد على الأقل'); return; }
     if (bad) { toast('راجعي الحقول الغلط'); return; }
-    api('PUT', '/admin/settings', { phone: phone, wa: wa, ig: ig || 'nabtakids', fb: fbUrl, delivery: delivery, freeOver: freeOver, deliveryQuote: deliveryQuote, notifyEmail: notifyEmail, sizeGuide: guideRows }).then(function (d) {
+    api('PUT', '/admin/settings', { phone: phone, wa: wa, ig: ig || 'nabtakids', fb: fbUrl, delivery: delivery, freeOver: freeOver, deliveryQuote: deliveryQuote, notifyEmail: notifyEmail, sizeGuide: guideRows, homeCards: hcRows }).then(function (d) {
       state.settings = Object.assign({}, D.settings, d.settings || {});
       applySettings();
       toast('تم حفظ الإعدادات — هتظهر لكل العملاء على طول');
@@ -1167,7 +1213,13 @@
     if (!el) return;
     var a = el.getAttribute('data-action');
 
-    if (a === 'go-cat') { location.hash = '#/shop/' + el.getAttribute('data-cat'); }
+    if (a === 'go-cat') {
+      var gc = el.getAttribute('data-cat') || 'all', gq = el.getAttribute('data-q') || '';
+      state.shop.q = gc === 'search' ? gq : '';
+      state.shop.cat = ['baby', 'kids', 'set'].indexOf(gc) > -1 ? gc : 'all';
+      var gTarget = gc === 'baby' || gc === 'kids' || gc === 'set' ? '#/shop/' + gc : '#/shop';
+      if (location.hash === gTarget) renderShop(); else location.hash = gTarget;
+    }
     else if (a === 'wish') { toggleWish(el.getAttribute('data-id')); }
     else if (a === 'add') {
       var p = findProduct(el.getAttribute('data-id')); if (!p) return;
@@ -1211,12 +1263,27 @@
     }
     else if (a === 'auth-tab') { location.hash = el.getAttribute('data-mode') === 'register' ? '#/account?mode=register' : '#/account'; }
     else if (a === 'admin-tab') { state.adminTab = el.getAttribute('data-tab'); renderAdmin(); }
+    else if (a === 'card-add') {
+      var cbox = $('#homeCards'); if (cbox) cbox.insertAdjacentHTML('beforeend', cardEditHtml({}));
+    }
+    else if (a === 'card-del') {
+      var crow = el.closest('[data-card]'); if (crow && crow.parentNode) crow.parentNode.removeChild(crow);
+    }
     else if (a === 'prod-new') { openProductModal(); }
     else if (a === 'prod-hide') {
       var hp = findProduct(el.getAttribute('data-id')); if (!hp) return;
       api('PUT', '/admin/products/' + encodeURIComponent(hp.id) + '/availability', { hidden: !hp.hidden }).then(function (d) {
         state.products = d.products || state.products;
         toast(hp.hidden ? 'المنتج بقى ظاهر للعملاء ✓' : 'المنتج اتخفى من الموقع ✓');
+        renderAdmin();
+      }).catch(function (e) { toast(e.message || 'ماحصلش، جرّبي تاني'); });
+    }
+    else if (a === 'prod-hideprice') {
+      var hpp = findProduct(el.getAttribute('data-id')); if (!hpp) return;
+      api('PUT', '/admin/products/' + encodeURIComponent(hpp.id) + '/availability', { hidePrice: !hpp.hidePrice }).then(function (d) {
+        state.products = d.products || state.products;
+        state.cart = state.cart.filter(function (it) { var cp = findProduct(it.id); return cp && !cp.hidePrice; }); saveCart(); updateCounts();
+        toast(hpp.hidePrice ? 'السعر رجع يظهر للعملاء ✓' : 'السعر اتخفي — هيظهر «السعر عند الطلب» ✓');
         renderAdmin();
       }).catch(function (e) { toast(e.message || 'ماحصلش، جرّبي تاني'); });
     }
@@ -1565,6 +1632,28 @@
       });
     }
   });
+
+  /* ---------- tooltips (function labels above icon buttons) ---------- */
+  var tipEl = null, tipFor = null;
+  function tipShow(target) {
+    var text = target.getAttribute('data-tip'); if (!text) return;
+    if (!tipEl) { tipEl = document.createElement('div'); tipEl.className = 'tip-float'; tipEl.setAttribute('role', 'tooltip'); document.body.appendChild(tipEl); }
+    tipFor = target; tipEl.textContent = text; tipEl.classList.add('show');
+    var r = target.getBoundingClientRect(), t = tipEl.getBoundingClientRect(), gap = 8, pad = 8;
+    var left = r.left + r.width / 2 - t.width / 2;
+    if (left < pad) left = pad; if (left + t.width > window.innerWidth - pad) left = window.innerWidth - pad - t.width;
+    var top = r.top - t.height - gap;
+    if (top < pad) top = r.bottom + gap;
+    tipEl.style.left = Math.round(left) + 'px'; tipEl.style.top = Math.round(top) + 'px';
+  }
+  function tipHide() { tipFor = null; if (tipEl) tipEl.classList.remove('show'); }
+  document.addEventListener('mouseover', function (e) { var t = e.target.closest ? e.target.closest('[data-tip]') : null; if (t && t !== tipFor) tipShow(t); });
+  document.addEventListener('mouseout', function (e) { var t = e.target.closest ? e.target.closest('[data-tip]') : null; if (t && t === tipFor && !(e.relatedTarget && t.contains(e.relatedTarget))) tipHide(); });
+  document.addEventListener('focusin', function (e) { var t = e.target.closest ? e.target.closest('[data-tip]') : null; if (t) tipShow(t); });
+  document.addEventListener('focusout', function (e) { var t = e.target.closest ? e.target.closest('[data-tip]') : null; if (t) tipHide(); });
+  document.addEventListener('click', function () { tipHide(); });
+  window.addEventListener('scroll', tipHide, true);
+  window.addEventListener('resize', tipHide);
 
   /* ---------- init ---------- */
   function init() {
